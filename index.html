@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Il Mondo dei Solidi - Classe 4B</title>
     <style>
         body {
@@ -204,6 +204,7 @@
             border-radius: 20px;
             letter-spacing: 0.5px;
             z-index: 200;
+            text-align: center;
         }
     </style>
 </head>
@@ -379,7 +380,7 @@
     </div>
 
     <div class="keyboard-hint">
-        ⌨️ Usa le <strong>frecce direzionali (← →)</strong> della tastiera per sfogliare
+        ⌨️ Usa le <strong>frecce (← →)</strong> o 📱 tocca i <strong>lati dello schermo</strong> per sfogliare
     </div>
 
     <script>
@@ -398,7 +399,11 @@
         let currentLocation = 0;
         const maxLocation = papers.length;
 
+        // Funzione per ridimensionare il libro e aggiornare le pagine
         function updateBookState() {
+            // Calcolo magico per far rimpicciolire il libro se lo schermo è troppo piccolo (cellulari/tablet)
+            let scaleFactor = Math.min(window.innerWidth / 1150, window.innerHeight / 950, 1);
+
             for(let i = 0; i < papers.length; i++) {
                 if (i < currentLocation) {
                     papers[i].style.zIndex = i + 1;
@@ -407,15 +412,18 @@
                 }
             }
 
+            // Applica contemporaneamente il ridimensionamento (scale) e lo spostamento (translateX)
             if (currentLocation === 0) {
-                book.style.transform = "translateX(-275px)";
+                book.style.transform = `scale(${scaleFactor}) translateX(-275px)`;
             } else if (currentLocation === maxLocation) {
-                book.style.transform = "translateX(275px)";
+                book.style.transform = `scale(${scaleFactor}) translateX(275px)`;
             } else {
-                book.style.transform = "translateX(0px)";
+                book.style.transform = `scale(${scaleFactor}) translateX(0px)`;
             }
         }
 
+        // Ricalcola le dimensioni ogni volta che si ruota o si ridimensiona lo schermo
+        window.addEventListener('resize', updateBookState);
         updateBookState();
 
         function goNext() {
@@ -434,10 +442,26 @@
             }
         }
 
+        // COMANDI DA TASTIERA (Per computer)
         document.addEventListener("keydown", function(event) {
             if (event.key === "ArrowRight") {
                 goNext();
             } else if (event.key === "ArrowLeft") {
+                goPrev();
+            }
+        });
+
+        // COMANDI TOUCH (Per smartphone e tablet)
+        document.addEventListener("touchstart", function(event) {
+            let touchX = event.changedTouches[0].clientX;
+            let screenWidth = window.innerWidth;
+            
+            // Se tocchi nella parte destra dello schermo (margine destro 30%) -> avanti
+            if (touchX > screenWidth * 0.70) {
+                goNext();
+            } 
+            // Se tocchi nella parte sinistra dello schermo (margine sinistro 30%) -> indietro
+            else if (touchX < screenWidth * 0.30) {
                 goPrev();
             }
         });
