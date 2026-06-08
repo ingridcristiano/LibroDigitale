@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Il Mondo dei Solidi - Classe 4B</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background-color: #0f172a;
+            color: #334155;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            justify-content: center;
+            perspective: 2500px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+        /* STRUTTURA DEL LIBRO APERTO */
+        .book {
+            position: relative;
+            width: 1100px; /* 550px a sinistra + 550px a destra */
+            height: 860px; /* ALTEZZA AUMENTATA PER RACCHIUDERE TUTTO SENZA OVERFLOW */
+            transform-style: preserve-3d;
+            display: flex;
+            justify-content: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            border-radius: 20px;
+            transform: translateX(-275px);
+            transition: transform 0.8s ease-in-out;
+        }
+
+        /* LA RILEGATURA CENTRALE */
+        .book::after {
+            content: "";
+            position: absolute;
+            width: 14px;
+            height: 100%;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, rgba(0,0,0,0.4), rgba(255,255,255,0.2) 50%, rgba(0,0,0,0.4));
+            z-index: 100;
+            border-radius: 5px;
+            pointer-events: none;
+        }
+
+        /* IL SINGOLO FOGLIO FISICO */
+        .paper {
+            position: absolute;
+            width: 550px;
+            height: 100%;
+            top: 0;
+            right: 0;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        /* LE FACCIATE DELLE PAGINE */
+        .page-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background: #ffffff;
+            box-sizing: border-box;
+            padding: 25px 35px; /* Padding ottimizzato per dare spazio alle cornici in verticale */
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            justify-content: center; /* Centra perfettamente il contenuto nella pagina */
+        }
+
+        /* PAGINA DESTRA (FRONT) */
+        .front {
+            border-radius: 0 20px 20px 0;
+            border-top: 16px solid #3a86ff;
+            box-shadow: inset 5px 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* PAGINA SINISTRA (BACK) */
+        .back {
+            transform: rotateY(180deg);
+            border-radius: 20px 0 0 20px;
+            border-top: 16px solid #3a86ff;
+            box-shadow: inset -5px 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* EFFETTO SFOGLIO */
+        .paper.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* COPERTINE RIGIDE */
+        .cover-front {
+            background: radial-gradient(circle at 20% 20%, #ffb703 0%, transparent 40%),
+                        radial-gradient(circle at 80% 40%, #fdffb6 0%, transparent 20%),
+                        radial-gradient(circle at 40% 70%, #ffb703 0%, transparent 30%),
+                        linear-gradient(135deg, #023e8a 0%, #03045e 50%, #000814 100%);
+            border: 6px double #ffbe0b;
+            color: #ffffff;
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+        .cover-front h1 {
+            font-size: 3.2em;
+            color: #ffbe0b;
+            text-shadow: 3px 3px 0px #ff006e, 0px 0px 20px rgba(255,255,255,0.4);
+            margin: 10px 0;
+            line-height: 1.1;
+        }
+        .cover-badge {
+            background: #ff006e; color: white; padding: 8px 25px; border-radius: 50px;
+            font-size: 1.4em; border: 3px dashed white; margin-top: 15px;
+        }
+        .cover-back {
+            background: linear-gradient(135deg, #023e8a 0%, #000814 100%);
+            border-left: 4px solid #ffbe0b;
+            color: white; justify-content: center; align-items: center;
+        }
+
+        /* STILI CONTENUTI INTERNI */
+        .page-title {
+            color: #03045e; border-bottom: 4px dashed #06d6a0; padding-bottom: 6px;
+            font-size: 1.8em; text-align: center; margin-top: 0; margin-bottom: 10px;
+        }
+        .curiosity-page { background-color: #fffbeb; border-top: 16px solid #ffb703; }
+        .curiosity-title { color: #d97706 !important; border-bottom: 4px dashed #ffb703 !important; }
+        
+        p { font-size: 1.15em; line-height: 1.4; color: #1e293b; text-align: center; margin: 8px 0; }
+        .giant-emoji { font-size: 4.5em; text-align: center; margin: 15px 0; }
+
+        /* GRIGLIA FOTO - CORNICI VERTICALI ANCORA PIÙ ALLARGATE E PROPORZIONATE */
+        .photo-album { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            justify-items: center; 
+            margin-top: 10px;
+            width: 100%;
+        }
+        .album-card {
+            width: 100%;
+            max-width: 235px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            background: #f8fafc; 
+            padding: 8px; 
+            border-radius: 10px; 
+            border: 2px solid #e2e8f0;
+            box-sizing: border-box;
+        }
+        .album-card img {
+            width: 100%; 
+            height: 230px; /* ALTEZZA AUMENTATA NOTEVOLMENTE PER DARE VERTICALITÀ */
+            object-fit: cover; 
+            border: 3px solid #3a86ff;
+            border-radius: 8px; 
+            box-sizing: border-box;
+        }
+        
+        /* PRESEPE - INTATTO E PERFETTO COME RICHIESTO */
+        .album-card.large { 
+            width: 480px; 
+            grid-column: span 2; 
+            max-width: 100%;
+        }
+        .album-card.large img { 
+            width: 100%;
+            height: 230px; 
+            object-fit: cover; 
+            background-color: #fff; 
+            border: 4px solid #3a86ff; 
+        }
+        
+        .photo-author {
+            font-weight: bold; color: #ff006e; margin-top: 6px; font-size: 0.95em;
+            background: #ffe3e0; padding: 2px 10px; border-radius: 8px;
+        }
+        .kids-speech-bubble {
+            background: #ffffff; border: 2px solid #3a86ff; border-radius: 8px; padding: 6px;
+            margin-top: 6px; font-weight: bold; color: #03045e; font-size: 0.85em; text-align: center;
+            width: 100%; box-sizing: border-box;
+        }
+        
+        /* Suggerimento per l'uso della tastiera */
+        .keyboard-hint {
+            margin-top: 35px;
+            color: #cbd5e1;
+            font-size: 1.1em;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 20px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            z-index: 200;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="book" id="book3d">
+        
+        <div class="paper" id="p1">
+            <div class="page-face front cover-front">
+                <div style="font-size: 3.5em; margin-bottom: 10px;">🌌 ✨ 🌀</div>
+                <h1>IL MONDO<br>DEI SOLIDI</h1>
+                <h2>Il nostro viaggio magico tra forme, giochi, arte e geometria</h2>
+                <div class="cover-badge">Classe 4B</div>
+            </div>
+            <div class="page-face back" style="background-color: #f8fafc; border-top: 16px solid #e2e8f0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center;">
+                <div style="font-size: 4.5em; margin-bottom: 30px;">🖍️ 📐 🎨</div>
+                <div style="font-size: 1.8em; color: #03045e; font-family: 'Comic Sans MS', cursive; font-weight: bold; border: 4px dashed #ffb703; padding: 30px; border-radius: 15px; background: white; transform: rotate(-3deg); box-shadow: 5px 5px 20px rgba(0,0,0,0.08);">
+                    "Questo libro è tutto nostro, l'abbiamo fatto con le nostre mani!"<br>
+                    <span style="font-size: 0.85em; color: #ff006e; display: block; margin-top: 15px;">- Marco e i bimbi della 4B</span>
+                </div>
+                <div style="font-size: 3.5em; margin-top: 40px; opacity: 0.6;">🧩 🧊 🎲</div>
+            </div>
+        </div>
+
+        <div class="paper" id="p2">
+            <div class="page-face front">
+                <h2 class="page-title">🎒 Il Diario di Bordo</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div style="font-size: 5em; margin-bottom: 15px;">🚀 🧩 📏</div>
+                    <p>Benvenuti nella nostra incredibile avventura geometrica!</p>
+                    <p>Per esplorare i solidi abbiamo seguito una regola segreta e potentissima:</p>
+                    <div style="background-color: #f0fdf4; border: 4px solid #06d6a0; padding: 25px; margin: 20px 0; border-radius: 15px; box-shadow: 4px 4px 0px #06d6a0; font-size: 1.3em; text-align: center;">
+                        <strong>Prima si tocca e si costruisce con le mani... e solo dopo si scrive sul quaderno!</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="page-face back">
+                <h2 class="page-title">🔎 La caccia ai solidi</h2>
+                <p>Divisi a coppie con i tablet, abbiamo fotografato le forme geometriche nascoste negli oggetti della nostra scuola.</p>
+                <div class="photo-album">
+                    <div class="album-card"><img src="paccoregalo.jpeg" alt="Cubo"><div class="photo-author">📸 Foto di Leo</div><div class="kids-speech-bubble">"Un bellissimo cubo!"</div></div>
+                    <div class="album-card"><img src="estintore.jpeg" alt="Cilindro"><div class="photo-author">📸 Foto di Giulia</div><div class="kids-speech-bubble">"L'estintore è un cilindro!"</div></div>
+                    <div class="album-card"><img src="cattedra.jpeg" alt="Parallelepipedo"><div class="photo-author">📸 Foto di Sofia</div><div class="kids-speech-bubble">"La cattedra è un parallelepipedo!"</div></div>
+                    <div class="album-card"><img src="mappamondo.jpeg" alt="Sfera"><div class="photo-author">📸 Foto di Lorenzo</div><div class="kids-speech-bubble">"Il mappamondo è una sfera!"</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p3">
+            <div class="page-face front curiosity-page">
+                <h2 class="page-title curiosity-title">Lo sapevi che...?</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div class="giant-emoji">🧃 📦 🚛</div>
+                    <p style="font-size: 1.35em; padding: 0 20px;">I brik dei succhi di frutta sono <strong>parallelepipedi</strong> perché, avendo facce piatte, si incastrano alla perfezione l'uno sull'altro senza lasciare spazi vuoti! <br><br> In questo modo si risparmia spazio sui camion. Il lavoro a coppie ci ha aiutato a trovarli!</p>
+                </div>
+            </div>
+
+            <div class="page-face back">
+                <h2 class="page-title">🦴 Gli scheletri dei solidi</h2>
+                <p>Abbiamo "svestito" le figure studiando l'ossatura interna! Abbiamo riconosciuto facce, spigoli e vertici con stuzzicadenti e plastilina.</p>
+                <div class="photo-album" style="grid-template-columns: 1fr 1fr; align-items: center;">
+                    <div class="album-card"><img src="cubidistuzzicadenti.jpeg" alt="Cubi"><div class="photo-author">📐 Di Alice</div><div class="kids-speech-bubble">"I primi cubi 3D!"</div></div>
+                    <div class="album-card"><img src="cubodimarco.jpeg" alt="Cubo Marco"><div class="photo-author">📐 Di Marco</div><div class="kids-speech-bubble">"Il mio cubo ha 8 vertici!"</div></div>
+                    <div class="album-card" style="grid-column: span 2; max-width: 280px; margin: 0 auto;"><img src="stuzzicadenti.jpeg" alt="Appunti" style="height: 160px;"><div class="photo-author">📝 Di Emma</div><div class="kids-speech-bubble">"Scriviamo le scoperte!"</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p4">
+            <div class="page-face front curiosity-page">
+                <h2 class="page-title curiosity-title">Lo sapevi che...?</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div class="giant-emoji">🎲 🔢 🧙‍♂️</div>
+                    <p style="font-size: 1.35em; padding: 0 20px;">Se prendi un dado da gioco e sommi i puntini delle due facce opposte, il risultato è <strong>sempre 7</strong>! <br><br> Puoi fare la prova con qualsiasi dado: l'1 è sempre sul lato opposto al 6, il 2 è opposto al 5, e il 3 è opposto al 4.</p>
+                </div>
+            </div>
+
+            <div class="page-face back">
+                <h2 class="page-title">🎄 Il presepe geometrico</h2>
+                <p>Abbiamo unito geometria e arte costruendo un presepe di riciclo! Le casette sono prismi, i pastori piccoli cilindri e la cometa è un cono.</p>
+                <div class="photo-album">
+                    <div class="album-card large">
+                        <img src="presepe.jpeg" alt="Presepe">
+                        <div class="photo-author">🎨 Opera Collettiva della 4B</div>
+                        <div class="kids-speech-bubble">"Casette prismi e tetti a piramide!"</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p5">
+            <div class="page-face front curiosity-page">
+                <h2 class="page-title curiosity-title">Lo sapevi che...?</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div class="giant-emoji">🌲 ❄️ 🏔️</div>
+                    <p style="font-size: 1.35em; padding: 0 20px;">Disegniamo sempre l'albero sul quaderno come un triangolo piatto, ma un vero abete nel bosco ha la forma di un <strong>cono 3D</strong>! <br><br> Cresce così per far scivolare la neve, evitando che i rami si spezzino in inverno.</p>
+                </div>
+            </div>
+
+            <div class="page-face back">
+                <h2 class="page-title">🏙️ I solidi nel mondo reale</h2>
+                <p>Indossando "occhiali geometrici", siamo usciti nel quartiere scoprendo che la città è un enorme incastro di solidi!</p>
+                <div class="photo-album">
+                    <div class="album-card"><img src="chiesa.jpeg" alt="Chiesa"><div class="photo-author">📸 Foto di Claudio</div><div class="kids-speech-bubble">"Un campanile prisma e piramide!"</div></div>
+                    <div class="album-card"><img src="cassonetti.jpeg" alt="Cassonetti"><div class="photo-author">📸 Foto di Marco</div><div class="kids-speech-bubble">"Grandi prismi per i rifiuti!"</div></div>
+                    <div class="album-card"><img src="secchio.jpeg" alt="Cestino"><div class="photo-author">📸 Foto di Alice</div><div class="kids-speech-bubble">"Il cestino è un cilindro!"</div></div>
+                    <div class="album-card"><img src="palo.jpeg" alt="Lampione"><div class="photo-author">📸 Foto di Diego</div><div class="kids-speech-bubble">"La base del palo è un prisma!"</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p6">
+            <div class="page-face front curiosity-page">
+                <h2 class="page-title curiosity-title">Lo sapevi che...?</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div class="giant-emoji">🫧 💧 🪐</div>
+                    <p style="font-size: 1.4em; padding: 0 20px;">La <strong>sfera</strong> è considerata la forma più "pigra" dell'universo! <br><br> Permette di racchiudere la massima quantità di spazio occupando la minima superficie esterna. Ecco perché le bolle di sapone e i pianeti scelgono di essere rotondi!</p>
+                </div>
+            </div>
+
+            <div class="page-face back">
+                <h2 class="page-title">🌌 Geometria nella notte stellata</h2>
+                <p>Grandi pittori come Van Gogh amavano la geometria! Abbiamo semplificato gli oggetti dell'astuccio e li abbiamo disegnati tra le stelle.</p>
+                <div class="photo-album">
+                    <div class="album-card"><img src="marcochedisegna.jpeg" alt="Artista"><div class="photo-author">🎨 Marco all'opera</div><div class="kids-speech-bubble">"Marco colora tra le stelle!"</div></div>
+                    <div class="album-card"><img src="disegnodimarco.jpeg" alt="Bottiglia"><div class="photo-author">🎨 Disegno di Marco</div><div class="kids-speech-bubble">"Bottiglia cilindro e sfera!"</div></div>
+                    <div class="album-card"><img src="disegno1.jpeg" alt="Quadro 1"><div class="photo-author">🎨 Di Bea</div><div class="kids-speech-bubble">"Le spirali diventano coni!"</div></div>
+                    <div class="album-card"><img src="disegno4.jpeg" alt="Quadro 4"><div class="photo-author">🎨 Di Christian</div><div class="kids-speech-bubble">"Tante forme nel cielo!"</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p7">
+            <div class="page-face front curiosity-page">
+                <h2 class="page-title curiosity-title">Il Mistero del Vento</h2>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div class="giant-emoji">🌪️ 🍦 🌌</div>
+                    <p style="font-size: 1.4em; padding: 0 20px;">Le spirali dipinte da Van Gogh ne *La Notte Stellata* sono forme matematiche del vento. <br><br> Se si trasformassero in 3D, sarebbero enormi <strong>coni</strong> che si avvitano nel cielo, proprio come delle gigantesche cialde di gelato fatte d'aria e di vento!</p>
+                </div>
+            </div>
+
+            <div class="page-face back">
+                <h2 class="page-title">📖 I giochi</h2>
+                <p>Abbiamo chiuso l'anno giocando su Wordwall e incastrando veri blocchi di legno sul banco grazie alle strisce visive colorate!</p>
+                <div class="photo-album">
+                    <div class="album-card"><img src="ultimaatt1.jpeg" alt="Appunti"><div class="photo-author">📝 Di Sara</div><div class="kids-speech-bubble">"Appunti per il libro!"</div></div>
+                    <div class="album-card"><img src="ultimaatt3.jpeg" alt="Blocchi"><div class="photo-author">🧩 Di Luca</div><div class="kids-speech-bubble">"Tocchiamo con mano!"</div></div>
+                    <div class="album-card"><img src="utlimaatt4.jpeg" alt="Gioco"><div class="photo-author">🏆 Di Matteo</div><div class="kids-speech-bubble">"Cilindro sul tablet!"</div></div>
+                    <div class="album-card"><img src="ulimaatt5.jpeg" alt="Incastro"><div class="photo-author">🏰 Di Marco</div><div class="kids-speech-bubble">"Il prisma s'incastra!"</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper" id="p8">
+            <div class="page-face front" style="background-color: #f8fafc; border-top: 16px solid #e2e8f0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center;">
+                <div style="font-size: 4em; margin-bottom: 30px; opacity: 0.6;">⭐ 🚀 🎲</div>
+                <div style="font-size: 1.8em; color: #03045e; font-family: 'Comic Sans MS', cursive; font-weight: bold; border: 4px dashed #06d6a0; padding: 30px; border-radius: 15px; background: white; transform: rotate(3deg); box-shadow: -5px 5px 20px rgba(0,0,0,0.08);">
+                    "La geometria è molto più divertente quando ci puoi giocare per davvero!"<br>
+                    <span style="font-size: 0.85em; color: #ff006e; display: block; margin-top: 15px;">- Tutti i bambini</span>
+                </div>
+                <div style="font-size: 4.5em; margin-top: 40px;">🌟 🎓 🎈</div>
+            </div>
+
+            <div class="page-face back cover-back">
+                <div style="font-size: 5em;">📚 ✨ 🏆</div>
+                <h2 style="font-size: 2.8em; color: #ffbe0b; text-align: center; margin-top: 20px;">FINE AVVENTURA!</h2>
+                <p style="color: #cbd5e1; font-size: 1.4em; text-align: center;">Il nostro viaggio tra i solidi si conclude qui. <br> Pronti per la prossima scoperta!</p>
+                <div class="cover-badge" style="background-color: #06d6a0; margin-top: 25px;">Classe 4B</div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="keyboard-hint">
+        ⌨️ Usa le <strong>frecce direzionali (← →)</strong> della tastiera per sfogliare
+    </div>
+
+    <script>
+        const papers = [
+            document.getElementById("p1"),
+            document.getElementById("p2"),
+            document.getElementById("p3"),
+            document.getElementById("p4"),
+            document.getElementById("p5"),
+            document.getElementById("p6"),
+            document.getElementById("p7"),
+            document.getElementById("p8")
+        ];
+
+        const book = document.getElementById("book3d");
+        let currentLocation = 0;
+        const maxLocation = papers.length;
+
+        function updateBookState() {
+            for(let i = 0; i < papers.length; i++) {
+                if (i < currentLocation) {
+                    papers[i].style.zIndex = i + 1;
+                } else {
+                    papers[i].style.zIndex = papers.length - i;
+                }
+            }
+
+            if (currentLocation === 0) {
+                book.style.transform = "translateX(-275px)";
+            } else if (currentLocation === maxLocation) {
+                book.style.transform = "translateX(275px)";
+            } else {
+                book.style.transform = "translateX(0px)";
+            }
+        }
+
+        updateBookState();
+
+        function goNext() {
+            if (currentLocation < maxLocation) {
+                papers[currentLocation].classList.add("flipped");
+                currentLocation++;
+                updateBookState();
+            }
+        }
+
+        function goPrev() {
+            if (currentLocation > 0) {
+                currentLocation--;
+                papers[currentLocation].classList.remove("flipped");
+                updateBookState();
+            }
+        }
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "ArrowRight") {
+                goNext();
+            } else if (event.key === "ArrowLeft") {
+                goPrev();
+            }
+        });
+    </script>
+</body>
+</html>
